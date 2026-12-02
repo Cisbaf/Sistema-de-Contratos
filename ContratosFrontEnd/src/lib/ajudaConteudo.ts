@@ -129,7 +129,7 @@ Um lançamento com a etiqueta **Fora da vigência** ficou fora das datas depois 
       {
         id: "ateste",
         titulo: "Gerar o ateste",
-        texto: `No financeiro, clique no **primeiro ícone** da linha da nota (Gerar checklist, o ateste). Abre o **Ateste dos fiscais** com o **seu nome e o seu setor**.
+        texto: `No financeiro, clique no **primeiro ícone** da linha da nota (Gerar checklist, o ateste). Abre o **Ateste dos fiscais** com o **nome e o setor de todos os fiscais do contrato**. O primeiro ateste gerado para uma nota fica valendo: quem gerar depois recebe o mesmo documento.
 
 Use **Copiar texto** (para colar no SEI ou no e-mail) ou **Baixar PDF**. Ao copiar, o ateste fica registrado em Documentos gerados.`,
         imagem: { src: "/ajuda/09-ateste.png", legenda: "Ateste dos fiscais" },

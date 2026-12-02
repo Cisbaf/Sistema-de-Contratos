@@ -169,7 +169,8 @@ public class DocumentTemplateService {
                     "mes_referencia",
                     "numero_nota_fiscal",
                     "nome_fiscal",
-                    "setor_fiscal"
+                    "setor_fiscal",
+                    "assinaturas_fiscais"
             );
         };
     }

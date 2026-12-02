@@ -27,17 +27,21 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.text.Collator;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Ateste dos fiscais ("Gerar Checklist" da spec, item 7.3): documento por lançamento financeiro, gerado a
- * partir do template PAYMENT_CHECKLIST. Assina só o fiscal que gera (nome e setor do usuário logado): cada fiscal gera e assina o seu ateste.
+ * partir do template PAYMENT_CHECKLIST. {{assinaturas_fiscais}} traz nome e setor de todos os fiscais do contrato;
+ * {{nome_fiscal}} e {{setor_fiscal}} continuam sendo os de quem gera (templates antigos).
  * O primeiro "gerar" (copiar texto ou baixar PDF) de um lançamento cria o documento; chamadas seguintes pro
  * mesmo lançamento reaproveitam o mesmo registro (sem criar versão nova) — ver {@link #gerar}.
  */
@@ -121,7 +125,8 @@ public class PaymentChecklistService {
                 "mes_referencia", mesReferencia,
                 "numero_nota_fiscal", lancamento.getNotaFiscal(),
                 "nome_fiscal", usuario.getName(),
-                "setor_fiscal", usuario.getSector() == null ? "" : usuario.getSector().getName()
+                "setor_fiscal", usuario.getSector() == null ? "" : usuario.getSector().getName(),
+                "assinaturas_fiscais", assinaturasFiscais(contrato)
         );
         var matcher = PLACEHOLDER.matcher(content);
         var sb = new StringBuilder();
@@ -131,6 +136,23 @@ public class PaymentChecklistService {
         }
         matcher.appendTail(sb);
         return removerEscapeMarkdown(sb.toString());
+    }
+
+    /**
+     * Nome e setor de todos os fiscais do contrato, em ordem alfabética: nome em negrito numa linha, setor em itálico
+     * na de baixo (quebra de linha do Markdown, dois espaços antes do "\n") e uma linha em branco entre os fiscais.
+     * A formatação já vem daqui porque o template não consegue envolver um bloco de várias linhas com ** ou *;
+     * é a mesma do template antigo (**{{nome_fiscal}}** e *{{setor_fiscal}}*).
+     * Não depende de quem gera, então o ateste reaproveitado sai igual para todos.
+     */
+    static String assinaturasFiscais(Contract contrato) {
+        var ordem = Collator.getInstance(PT_BR);
+        return contrato.getFiscais().stream()
+                .sorted(Comparator.comparing(AppUser::getName, ordem))
+                .map(fiscal -> fiscal.getSector() == null || fiscal.getSector().getName().isBlank()
+                        ? "**" + fiscal.getName() + "**"
+                        : "**" + fiscal.getName() + "**  \n*" + fiscal.getSector().getName() + "*")
+                .collect(Collectors.joining("\n\n"));
     }
 
     private String removerEscapeMarkdown(String texto) {

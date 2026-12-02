@@ -13,6 +13,8 @@ const SAMPLE_VALUES: Record<string, string> = {
   mes_referencia: "SETEMBRO 2026",
   numero_nota_fiscal: "174",
   setor_fiscal: "Departamento de Engenharia",
+  // Mesmo formato do backend: nome em negrito, quebra de linha do Markdown, setor em itálico; linha em branco entre os fiscais.
+  assinaturas_fiscais: "**João Pereira**  \n*Departamento de Compras*\n\n**Maria Souza**  \n*Departamento de Engenharia*",
   observacoes: "Contrato cumprido dentro do prazo, sem pendências registradas.",
 };
 
@@ -62,6 +64,7 @@ export const TEMPLATE_TYPE_VARIABLES: Record<DocumentTemplateType, string[]> = {
     "numero_nota_fiscal",
     "nome_fiscal",
     "setor_fiscal",
+    "assinaturas_fiscais",
   ],
 };
 
