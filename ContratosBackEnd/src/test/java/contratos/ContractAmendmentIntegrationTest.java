@@ -44,6 +44,7 @@ import contratos.service.AttachmentStorage;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Set;
 
@@ -58,7 +59,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @ActiveProfiles("test")
 class ContractAmendmentIntegrationTest {
 
-    private static final LocalDate END = LocalDate.of(2026, 12, 1);
+    // Datas relativas a hoje: com datas fixas o teste "vencia" quando a nova data caía na janela de 6 meses
+    // (em 02/12/2026 o 2027-06-01 passou a virar AGUARDANDO_EMAIL_INTERESSE logo depois do aditivo).
+    /** Fim da vigência atual: primeiro dia do mês que vem. */
+    private static final LocalDate END = LocalDate.now().plusMonths(1).withDayOfMonth(1);
+    /** Limite com 12 meses de prorrogação. */
+    private static final LocalDate LIMITE = END.plusMonths(12);
+    /** Nova data longe o bastante para o contrato ficar em vigência (mais de 6 meses a partir de hoje). */
+    private static final LocalDate NOVA = END.plusMonths(6);
+    /** Nova data qualquer, só posterior à atual (para os testes que não olham o status). */
+    private static final String QUALQUER = END.plusMonths(3).toString();
+    private static final DateTimeFormatter BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final byte[] PDF = "%PDF-1.4 termo aditivo".getBytes();
 
     @Autowired WebApplicationContext context;
@@ -107,17 +118,17 @@ class ContractAmendmentIntegrationTest {
         interests.save(new InterestEmailConfirmation(contracts.findById(id).orElseThrow(), fiscal, LocalDateTime.now()));
         opinions.save(new TechnicalOpinionEntry(contracts.findById(id).orElseThrow(), fiscal, "parecer do ciclo anterior"));
 
-        MockHttpServletResponse response = send(id, ci, pdf("aditivo.pdf"), "2027-06-01");
+        MockHttpServletResponse response = send(id, ci, pdf("aditivo.pdf"), NOVA.toString());
 
         assertThat(response.getStatus()).isEqualTo(200);
         String json = response.getContentAsString();
         assertThat((String) JsonPath.read(json, "$.status")).isEqualTo("EM_VIGENCIA");
-        assertThat((String) JsonPath.read(json, "$.endDate")).isEqualTo("2027-06-01");
+        assertThat((String) JsonPath.read(json, "$.endDate")).isEqualTo(NOVA.toString());
         assertThat((String) JsonPath.read(json, "$.ta")).isEqualTo("4");
 
         Contract c = contracts.findById(id).orElseThrow();
         assertThat(c.getStatus()).isEqualTo(ContractStatus.EM_VIGENCIA);
-        assertThat(c.getEndDate()).isEqualTo(LocalDate.of(2027, 6, 1));
+        assertThat(c.getEndDate()).isEqualTo(NOVA);
         assertThat(c.getTa()).isEqualTo("4");
 
         List<ContractAttachment> anexos = attachments.findByContract_IdOrderByUploadedAtAsc(id);
@@ -146,7 +157,7 @@ class ContractAmendmentIntegrationTest {
         assertThat(logs.get(0).getEntityType()).isEqualTo(AuditEntityType.CONTRACT);
         assertThat(logs.get(0).getActorId()).isEqualTo(ci.getId());
         assertThat(logs.get(0).getDetails())
-                .contains("Término da vigência: 2026-12-01 -> 2027-06-01")
+                .contains("Término da vigência: " + END + " -> " + NOVA)
                 .contains("Status: RENOVACAO_ABERTA_SEI -> EM_VIGENCIA")
                 .contains("TA: 03 -> 4")
                 .contains("aditivo.pdf");
@@ -156,7 +167,7 @@ class ContractAmendmentIntegrationTest {
     void adminTambemRegistra() throws Exception {
         Long id = contractInRenewal(null, 12);
 
-        MockHttpServletResponse response = send(id, admin, pdf("aditivo.pdf"), "2027-03-01");
+        MockHttpServletResponse response = send(id, admin, pdf("aditivo.pdf"), QUALQUER);
 
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(contracts.findById(id).orElseThrow().getTa()).isEqualTo("1");
@@ -164,17 +175,17 @@ class ContractAmendmentIntegrationTest {
 
     @Test
     void dataNoLimiteExatoDaProrrogacaoEAceita() throws Exception {
-        Long id = contractInRenewal("1", 12); // limite = 01/12/2027
+        Long id = contractInRenewal("1", 12);
 
-        assertThat(send(id, ci, pdf("a.pdf"), "2027-12-01").getStatus()).isEqualTo(200);
+        assertThat(send(id, ci, pdf("a.pdf"), LIMITE.toString()).getStatus()).isEqualTo(200);
     }
 
     @Test
     void semLimiteDeProrrogacaoQualquerDataFuturaMaiorEAceita() throws Exception {
         Long id = contractInRenewal("1", null);
 
-        assertThat(send(id, ci, pdf("a.pdf"), "2035-01-01").getStatus()).isEqualTo(200);
-        assertThat(contracts.findById(id).orElseThrow().getEndDate()).isEqualTo(LocalDate.of(2035, 1, 1));
+        assertThat(send(id, ci, pdf("a.pdf"), END.plusYears(9).toString()).getStatus()).isEqualTo(200);
+        assertThat(contracts.findById(id).orElseThrow().getEndDate()).isEqualTo(END.plusYears(9));
     }
 
     @Test
@@ -182,7 +193,7 @@ class ContractAmendmentIntegrationTest {
         Long id = contractInRenewal("03", null);
         interests.save(new InterestEmailConfirmation(contracts.findById(id).orElseThrow(), fiscal, LocalDateTime.now()));
 
-        assertThat(send(id, ci, pdf("um.pdf"), "2027-06-01").getStatus()).isEqualTo(200);
+        assertThat(send(id, ci, pdf("um.pdf"), NOVA.toString()).getStatus()).isEqualTo(200);
 
         // Sem o reset, esta confirmação bateria na chave única (contrato + fiscal) e quebraria.
         interests.saveAndFlush(new InterestEmailConfirmation(contracts.findById(id).orElseThrow(), fiscal, LocalDateTime.now()));
@@ -196,7 +207,7 @@ class ContractAmendmentIntegrationTest {
             c.markTechnicalOpinionGenerated();
         });
 
-        MockHttpServletResponse second = send(id, ci, pdf("dois.pdf"), "2028-06-01");
+        MockHttpServletResponse second = send(id, ci, pdf("dois.pdf"), END.plusMonths(18).toString());
 
         assertThat(second.getStatus()).isEqualTo(200);
         assertThat((String) JsonPath.read(second.getContentAsString(), "$.ta")).isEqualTo("5");
@@ -209,9 +220,9 @@ class ContractAmendmentIntegrationTest {
     void fiscalVinculadoELeituraSemTokenNaoRegistram() throws Exception {
         Long id = contractInRenewal("1", 12);
 
-        assertThat(send(id, fiscal, pdf("a.pdf"), "2027-03-01").getStatus()).isEqualTo(403);
-        assertThat(send(id, outroFiscal, pdf("a.pdf"), "2027-03-01").getStatus()).isEqualTo(403);
-        assertThat(send(id, null, pdf("a.pdf"), "2027-03-01").getStatus()).isEqualTo(403);
+        assertThat(send(id, fiscal, pdf("a.pdf"), QUALQUER).getStatus()).isEqualTo(403);
+        assertThat(send(id, outroFiscal, pdf("a.pdf"), QUALQUER).getStatus()).isEqualTo(403);
+        assertThat(send(id, null, pdf("a.pdf"), QUALQUER).getStatus()).isEqualTo(403);
 
         assertThat(contracts.findById(id).orElseThrow().getStatus()).isEqualTo(ContractStatus.RENOVACAO_ABERTA_SEI);
         assertThat(attachments.findByContract_IdOrderByUploadedAtAsc(id)).isEmpty();
@@ -225,7 +236,7 @@ class ContractAmendmentIntegrationTest {
         tx.executeWithoutResult(s -> contracts.findById(id).orElseThrow()
                 .registerAmendment(END, "1")); // volta a EM_VIGENCIA sem passar pelo serviço
 
-        MockHttpServletResponse response = send(id, ci, pdf("a.pdf"), "2027-03-01");
+        MockHttpServletResponse response = send(id, ci, pdf("a.pdf"), QUALQUER);
 
         assertThat(response.getStatus()).isEqualTo(409);
         assertThat(response.getContentAsString()).contains("renovação aberta no SEI");
@@ -235,30 +246,30 @@ class ContractAmendmentIntegrationTest {
 
     @Test
     void contratoInexistenteResponde404() throws Exception {
-        assertThat(send(999_999L, ci, pdf("a.pdf"), "2027-03-01").getStatus()).isEqualTo(404);
+        assertThat(send(999_999L, ci, pdf("a.pdf"), QUALQUER).getStatus()).isEqualTo(404);
     }
 
     @Test
     void dataIgualOuAnteriorAAtualResponde400() throws Exception {
         Long id = contractInRenewal("1", 12);
 
-        MockHttpServletResponse igual = send(id, ci, pdf("a.pdf"), "2026-12-01");
-        MockHttpServletResponse anterior = send(id, ci, pdf("a.pdf"), "2026-11-30");
+        MockHttpServletResponse igual = send(id, ci, pdf("a.pdf"), END.toString());
+        MockHttpServletResponse anterior = send(id, ci, pdf("a.pdf"), END.minusDays(1).toString());
 
         assertThat(igual.getStatus()).isEqualTo(400);
-        assertThat(igual.getContentAsString()).contains("posterior à atual").contains("01/12/2026");
+        assertThat(igual.getContentAsString()).contains("posterior à atual").contains(END.format(BR));
         assertThat(anterior.getStatus()).isEqualTo(400);
         assertUntouched(id, "1");
     }
 
     @Test
     void dataAcimaDoLimiteResponde400ComALimiteNaMensagem() throws Exception {
-        Long id = contractInRenewal("1", 12); // limite = 01/12/2027
+        Long id = contractInRenewal("1", 12);
 
-        MockHttpServletResponse response = send(id, ci, pdf("a.pdf"), "2027-12-02");
+        MockHttpServletResponse response = send(id, ci, pdf("a.pdf"), LIMITE.plusDays(1).toString());
 
         assertThat(response.getStatus()).isEqualTo(400);
-        assertThat(response.getContentAsString()).contains("01/12/2027").contains("12 meses");
+        assertThat(response.getContentAsString()).contains(LIMITE.format(BR)).contains("12 meses");
         assertUntouched(id, "1");
     }
 
@@ -267,7 +278,7 @@ class ContractAmendmentIntegrationTest {
         Long id = contractInRenewal("1", 12);
 
         assertThat(send(id, ci, pdf("a.pdf"), null).getStatus()).isEqualTo(400);
-        assertThat(send(id, ci, pdf("a.pdf"), "01/03/2027").getStatus()).isEqualTo(400);
+        assertThat(send(id, ci, pdf("a.pdf"), END.plusMonths(3).format(BR)).getStatus()).isEqualTo(400);
         assertUntouched(id, "1");
     }
 
@@ -276,11 +287,11 @@ class ContractAmendmentIntegrationTest {
         Long id = contractInRenewal("1", 12);
         interests.save(new InterestEmailConfirmation(contracts.findById(id).orElseThrow(), fiscal, LocalDateTime.now()));
 
-        assertThat(send(id, ci, null, "2027-03-01").getStatus()).isEqualTo(400);
+        assertThat(send(id, ci, null, QUALQUER).getStatus()).isEqualTo(400);
         assertThat(send(id, ci, new MockMultipartFile("file", "vazio.pdf", "application/pdf", new byte[0]),
-                "2027-03-01").getStatus()).isEqualTo(400);
+                QUALQUER).getStatus()).isEqualTo(400);
         assertThat(send(id, ci, new MockMultipartFile("file", "nota.txt", "text/plain", "oi".getBytes()),
-                "2027-03-01").getStatus()).isEqualTo(400);
+                QUALQUER).getStatus()).isEqualTo(400);
 
         assertUntouched(id, "1");
         assertThat(interests.findByContract_Id(id)).hasSize(1); // o reset só acontece se tudo deu certo
@@ -295,7 +306,7 @@ class ContractAmendmentIntegrationTest {
                     storage.save(c.getId(), PDF), AttachmentType.GERAL, admin));
         }
 
-        MockHttpServletResponse response = send(id, ci, pdf("a.pdf"), "2027-03-01");
+        MockHttpServletResponse response = send(id, ci, pdf("a.pdf"), QUALQUER);
 
         assertThat(response.getStatus()).isEqualTo(400);
         assertThat(response.getContentAsString()).contains("Limite de 10 anexos");
@@ -331,7 +342,7 @@ class ContractAmendmentIntegrationTest {
     private Long contractInRenewal(String ta, Integer maxExtensionMonths) {
         Contract c = new Contract();
         c.update("TA-001/2026", "PROC", "Objeto", "Empresa Ltda", "11222333000181",
-                new BigDecimal("1000.00"), new BigDecimal("100.00"), LocalDate.of(2026, 1, 1), END,
+                new BigDecimal("1000.00"), new BigDecimal("100.00"), END.minusYears(1), END,
                 null, ta, Set.of(fiscal), "SEI-TA-001", maxExtensionMonths);
         c.updateStatusByDeadline(END.minusMonths(1));
         c.markInterestEmailSent();
