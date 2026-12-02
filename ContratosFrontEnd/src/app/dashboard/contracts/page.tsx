@@ -13,18 +13,21 @@ import InterestEmailDialog from "@/components/contracts/InterestEmailDialog";
 import SupplierMaskDialog from "@/components/contracts/SupplierMaskDialog";
 import TechnicalOpinionDialog from "@/components/contracts/TechnicalOpinionDialog";
 import VigenciaChip from "@/components/contracts/VigenciaChip";
+import ColumnFilter from "@/components/ColumnFilter";
 import { useAuth } from "@/components/DashboardShell";
 import { Feedback, PageLoading } from "@/components/Feedback";
 import PageHeader from "@/components/PageHeader";
 import { deleteJson, getJson, postJson, putJson } from "@/lib/api";
+import { aplicarFiltros, opcoesDaColuna, quantidadeDeFiltrosAtivos, type ColumnFilterDef, type ColumnFilterState, type ColumnFilterValue } from "@/lib/columnFilters";
 import { formatDocumento } from "@/lib/formatters";
 import { estaVencido } from "@/lib/vigencia";
 import type { Contract, ContractStatus, User } from "@/types";
 import { VisibilityOutlined } from "@mui/icons-material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
 import SearchIcon from "@mui/icons-material/Search";
-import { Alert, Box, Chip, ChipProps, IconButton, InputAdornment, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField, Tooltip, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, ChipProps, IconButton, InputAdornment, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TextField, Tooltip, Typography } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -41,6 +44,53 @@ const stickyActions = {
   boxShadow: "-8px 0 8px -8px rgba(15, 23, 42, 0.18)",
 } as const;
 
+const contractStatusPresentation: Record<ContractStatus, { label: string; color: ChipProps["color"] }> = {
+  EM_VIGENCIA: {
+    label: "Em vigência",
+    color: "success",
+  },
+  AGUARDANDO_EMAIL_INTERESSE: {
+    label: "Aguardando e-mail de interesse",
+    color: "warning",
+  },
+  EMAIL_ENVIADO: {
+    label: "E-mail enviado",
+    color: "info",
+  },
+  RENOVACAO_ABERTA_SEI: {
+    label: "Renovação aberta no SEI",
+    color: "secondary",
+  },
+}
+function statusPresentation(contract: Contract) {
+  if (contract.status === "EM_VIGENCIA" && estaVencido(contract.endDate)) {
+    return { label: "Vencido", color: "error" } as { label: string; color: ChipProps["color"] };
+  }
+  return contractStatusPresentation[contract.status];
+}
+
+const limiteLabel = (contract: Contract) => contract.maxExtensionMonths === null
+  ? "Sem limite"
+  : `${contract.maxExtensionMonths} ${contract.maxExtensionMonths === 1 ? "mês" : "meses"}`;
+
+// Filtros por coluna (estilo Excel). A ordem segue a dos cabeçalhos da tabela.
+const columnDefs: ColumnFilterDef<Contract>[] = [
+  { id: "contrato", kind: "list", values: c => [c.numberContract] },
+  { id: "sei", kind: "list", values: c => [c.seiProcessNumber?.trim() || "(vazio)"] },
+  { id: "objeto", kind: "text", values: c => [c.object, c.numberProcess] },
+  { id: "empresa", kind: "list", values: c => [c.company] },
+  { id: "valores", kind: "list", values: c => [`Global: ${money.format(c.valueGlobal)}`], sortKey: c => Number(c.valueGlobal) },
+  { id: "limite", kind: "list", values: c => [limiteLabel(c)], sortKey: c => c.maxExtensionMonths ?? -1 },
+  { id: "fiscais", kind: "list", values: c => c.fiscais.length ? c.fiscais.map(f => f.name) : ["Não definido"] },
+  { id: "vigencia", kind: "list", values: c => [`Fim em ${c.endDate.slice(5, 7)}/${c.endDate.slice(0, 4)}`], sortKey: c => c.endDate.slice(0, 7) },
+  { id: "fonte", kind: "text", values: c => [c.font ?? "", c.ta ? `TA ${c.ta}` : "Sem TA"] },
+  { id: "status", kind: "list", values: c => [statusPresentation(c).label] },
+];
+const columnLabels: Record<string, string> = {
+  contrato: "Contrato", sei: "Número SEI", objeto: "Objeto / processo", empresa: "Empresa", valores: "Valores",
+  limite: "Limite de Prorrogação", fiscais: "Fiscais", vigencia: "Vigência", fonte: "Fonte / TA", status: "Status",
+};
+
 export default function ContractsPage() {
   const auth = useAuth();
   const canManageContracts = auth.perfil === "ADMIN" || auth.perfil === "CONTROLE_INTERNO";
@@ -49,6 +99,7 @@ export default function ContractsPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [columnFilters, setColumnFilters] = useState<ColumnFilterState>({});
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [open, setOpen] = useState(false);
@@ -82,13 +133,34 @@ export default function ContractsPage() {
   }
   useEffect(() => { void load(); }, []);
 
-  const filtered = useMemo(() => {
+  const bySearch = useMemo(() => {
     const term = search.trim().toLocaleLowerCase("pt-BR");
     if (!term) return contracts;
     return contracts.filter(item => [item.numberContract, item.numberProcess, item.object, item.company, item.cnpj,
     formatDocumento(item.cnpj),
     ...item.fiscais.map(f => f.name)].some(value => value.toLocaleLowerCase("pt-BR").includes(term)));
   }, [contracts, search]);
+  // Busca geral E filtros de coluna. As listas dos filtros saem de bySearch (em cascata, como no Excel).
+  const filtered = useMemo(() => aplicarFiltros(bySearch, columnDefs, columnFilters), [bySearch, columnFilters]);
+  const activeFilters = quantidadeDeFiltrosAtivos(columnFilters);
+
+  function setColumnFilter(id: string, value: ColumnFilterValue | null) {
+    setColumnFilters(previous => {
+      const next = { ...previous };
+      if (value) next[id] = value; else delete next[id];
+      return next;
+    });
+    setPage(0);
+  }
+
+  function header(id: string) {
+    const def = columnDefs.find(d => d.id === id)!;
+    return <TableCell key={id}>
+      <ColumnFilter label={columnLabels[id]} kind={def.kind} value={columnFilters[id]}
+        options={def.kind === "list" ? opcoesDaColuna(bySearch, columnDefs, columnFilters, id) : undefined}
+        onChange={value => setColumnFilter(id, value)} />
+    </TableCell>;
+  }
 
   // Paginação no cliente (a lista inteira já vem do servidor). A página mostrada nunca passa da última:
   // se a busca encolher a lista ou o último item da última página for excluído, a tela recua sozinha.
@@ -100,32 +172,6 @@ export default function ContractsPage() {
   const active = contracts.filter(item => item.endDate >= today()).length;
   const expiring = contracts.filter(item => { const days = (new Date(item.endDate).getTime() - Date.now()) / 86400000; return days >= 0 && days <= 60; }).length;
   const monthly = contracts.reduce((sum, item) => sum + Number(item.valueMensal), 0);
-
-  const contractStatusPresentation: Record<ContractStatus, { label: string; color: ChipProps["color"] }> = {
-    EM_VIGENCIA: {
-      label: "Em vigência",
-      color: "success",
-    },
-    AGUARDANDO_EMAIL_INTERESSE: {
-      label: "Aguardando e-mail de interesse",
-      color: "warning",
-    },
-    EMAIL_ENVIADO: {
-      label: "E-mail enviado",
-      color: "info",
-    },
-    RENOVACAO_ABERTA_SEI: {
-      label: "Renovação aberta no SEI",
-      color: "secondary",
-    },
-  }
-  function statusPresentation(contract: Contract) {
-    if (contract.status === "EM_VIGENCIA" && estaVencido(contract.endDate)) {
-      return { label: "Vencido", color: "error" } as { label: string; color: ChipProps["color"] };
-    }
-    return contractStatusPresentation[contract.status];
-  }
-
 
   function create() {
     setEditing(null);
@@ -181,26 +227,22 @@ export default function ContractsPage() {
     </Box>
     {expiring > 0 && <Alert severity="warning" sx={{ mb: 2 }}>{expiring} contrato(s) encerram nos próximos 60 dias.</Alert>}
     <Paper variant="outlined" sx={{ overflow: "hidden" }}>
-      <Box p={2}>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }} p={2}>
         <TextField value={search} onChange={event => { setSearch(event.target.value); setPage(0); }}
           placeholder="Buscar contrato, empresa, processo ou fiscal" fullWidth
           slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> } }} />
-      </Box>
+        {activeFilters > 0 &&
+          <Button variant="outlined" startIcon={<FilterAltOffOutlinedIcon />} sx={{ flexShrink: 0 }}
+            onClick={() => { setColumnFilters({}); setPage(0); }}>
+            Limpar filtros ({activeFilters})
+          </Button>}
+      </Stack>
       {loading ? <PageLoading /> :
         <TableContainer>
           <Table sx={{ minWidth: 1580 }}>
             <TableHead>
               <TableRow>
-                <TableCell>Contrato</TableCell>
-                <TableCell>Número SEI</TableCell>
-                <TableCell>Objeto / processo</TableCell>
-                <TableCell>Empresa</TableCell>
-                <TableCell>Valores</TableCell>
-                <TableCell>Limite de Prorrogação</TableCell>
-                <TableCell>Fiscais</TableCell>
-                <TableCell>Vigência</TableCell>
-                <TableCell>Fonte / TA</TableCell>
-                <TableCell>Status</TableCell>
+                {columnDefs.map(def => header(def.id))}
                 <TableCell align="right" sx={stickyActions}>Ações</TableCell>
               </TableRow>
             </TableHead>
@@ -230,11 +272,7 @@ export default function ContractsPage() {
                       <Typography variant="caption" color="text.secondary">Mensal: {money.format(item.valueMensal)}</Typography>
                     </TableCell>
                     <TableCell>
-                      <Typography>
-                        {item.maxExtensionMonths === null
-                          ? " - "
-                          : `${item.maxExtensionMonths} ${item.maxExtensionMonths === 1 ? "mês" : "meses"}`}
-                      </Typography>
+                      <Typography>{item.maxExtensionMonths === null ? " - " : limiteLabel(item)}</Typography>
                     </TableCell>
                     <TableCell><Stack direction="row" gap={.5} flexWrap="wrap">
                       {item.fiscais.length ? item.fiscais.map(fiscal => <Chip key={fiscal.id} label={fiscal.name} size="small" />) : <Typography variant="caption" color="text.secondary">Não definido</Typography>}
@@ -245,7 +283,13 @@ export default function ContractsPage() {
                       <Typography variant="body2">{date(item.endDate)}</Typography>
                       <VigenciaChip endDate={item.endDate} />
                     </TableCell>
-                    <TableCell>{item.font || "—"}{item.ta && <Chip label={`TA ${item.ta}`} size="small" sx={{ ml: 1 }} />}</TableCell>
+                    {/* Fonte longa ("189905 NE 475/2025 - 150102 ...") fica numa linha só; o texto inteiro vai no tooltip e no painel. */}
+                    <TableCell sx={{ maxWidth: 180 }}>
+                      <Tooltip title={item.font ?? ""}>
+                        <Typography variant="body2" noWrap>{item.font || "—"}</Typography>
+                      </Tooltip>
+                      {item.ta && <Chip label={`TA ${item.ta}`} size="small" sx={{ mt: .5 }} />}
+                    </TableCell>
                     <TableCell> <Chip label={status.label} color={status.color} size="small" /> </TableCell>
 
                     <TableCell align="right" sx={{ ...stickyActions, bgcolor: "background.paper" }}>
@@ -289,7 +333,9 @@ export default function ContractsPage() {
               )}
               {filtered.length === 0 &&
                 <TableRow>
-                  <TableCell colSpan={9} align="center" sx={{ py: 8, color: "text.secondary" }}>Nenhum contrato encontrado.</TableCell>
+                  <TableCell colSpan={columnDefs.length + 1} align="center" sx={{ py: 8, color: "text.secondary" }}>
+                    {activeFilters > 0 ? "Nenhum contrato encontrado com esses filtros." : "Nenhum contrato encontrado."}
+                  </TableCell>
                 </TableRow>
               }
             </TableBody>
