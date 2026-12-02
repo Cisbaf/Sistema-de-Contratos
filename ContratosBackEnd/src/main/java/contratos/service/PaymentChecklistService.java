@@ -126,7 +126,8 @@ public class PaymentChecklistService {
                 "numero_nota_fiscal", lancamento.getNotaFiscal(),
                 "nome_fiscal", usuario.getName(),
                 "setor_fiscal", usuario.getSector() == null ? "" : usuario.getSector().getName(),
-                "assinaturas_fiscais", assinaturasFiscais(contrato)
+                "assinaturas_fiscais", assinaturasFiscais(contrato),
+                "simples_nacional", contrato.isSimplesNacional() ? "Sim" : "Não"
         );
         var matcher = PLACEHOLDER.matcher(content);
         var sb = new StringBuilder();

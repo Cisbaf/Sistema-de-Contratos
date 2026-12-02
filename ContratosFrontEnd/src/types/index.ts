@@ -28,6 +28,7 @@ export interface Contract {
   fiscaisConfirmadosEnvioInteresse: number[];
   seiProcessNumber: string;
   maxExtensionMonths: number | null;
+  simplesNacional: boolean;
 }
 
 export type ContractStatus = "EM_VIGENCIA" | "AGUARDANDO_EMAIL_INTERESSE" | "EMAIL_ENVIADO" | "RENOVACAO_ABERTA_SEI";

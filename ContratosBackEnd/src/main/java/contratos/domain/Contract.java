@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -46,6 +47,13 @@ public class Contract {
     @Column(nullable = false)
     private String seiProcessNumber;
     private Integer maxExtensionMonths;
+    /**
+     * Fornecedor optante pelo Simples Nacional (sim/não). O default no banco faz o ddl-auto=update adicionar a
+     * coluna numa tabela já cheia sem erro: os contratos que já existiam ficam como "não" (decisão de 02/12/2026).
+     */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean simplesNacional = false;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
     private ContractStatus status = ContractStatus.EM_VIGENCIA;
@@ -76,6 +84,10 @@ public class Contract {
         this.fiscais.addAll(fiscais);
         this.seiProcessNumber = seiProcessNumber;
         this.maxExtensionMonths = maxExtensionMonths;
+    }
+
+    public void defineSimplesNacional(boolean simplesNacional) {
+        this.simplesNacional = simplesNacional;
     }
 
     public boolean updateStatusByDeadline(LocalDate referenceDate) {

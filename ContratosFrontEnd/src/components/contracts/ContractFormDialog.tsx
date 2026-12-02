@@ -22,6 +22,7 @@ type ContractForm<TValue extends string | number> = {
     fiscalIds: number[];
     seiProcessNumber: string;
     maxExtensionMonths: TValue | null;
+    simplesNacional: boolean;
 };
 
 export type ContractFormState = ContractForm<string>;
@@ -67,6 +68,7 @@ const emptyForm = (): ContractFormState => ({
     fiscalIds: [],
     seiProcessNumber: "",
     maxExtensionMonths: null,
+    simplesNacional: false,
 });
 
 export default function ContractFormDialog({ open, contract, users, isAdmin, onClose, onSubmit, onError }: ContractFormDialogProps) {
@@ -117,7 +119,8 @@ export default function ContractFormDialog({ open, contract, users, isAdmin, onC
             ta: normalizeTa(contract.ta),
             fiscalIds: contract.fiscais.map(fiscais => fiscais.id),
             seiProcessNumber: contract.seiProcessNumber,
-            maxExtensionMonths: contract.maxExtensionMonths !== null ? String(contract.maxExtensionMonths) : null
+            maxExtensionMonths: contract.maxExtensionMonths !== null ? String(contract.maxExtensionMonths) : null,
+            simplesNacional: contract.simplesNacional,
         });
     }, [open, contract])
 
@@ -252,6 +255,11 @@ export default function ContractFormDialog({ open, contract, users, isAdmin, onC
                         </TextField>
 
                         <TextField label="Fonte de recurso" value={form.font} onChange={e => field("font", e.target.value)} sx={{ gridColumn: { sm: "span 2" } }} />
+                        <TextField select label="Optante pelo Simples Nacional" value={form.simplesNacional ? "sim" : "nao"}
+                            onChange={e => field("simplesNacional", e.target.value === "sim")} required sx={{ gridColumn: { sm: "span 2" } }}>
+                            <MenuItem value="sim">Sim</MenuItem>
+                            <MenuItem value="nao">Não</MenuItem>
+                        </TextField>
 
 
 

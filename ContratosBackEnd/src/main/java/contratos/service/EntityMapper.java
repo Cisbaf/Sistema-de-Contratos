@@ -25,6 +25,6 @@ public final class EntityMapper {
                 value.getFiscais().stream().map(EntityMapper::user)
                         .sorted(Comparator.comparing(UserSummary::name)).toList(),
                 value.getStartDate(), value.getEndDate(), value.getFont(), value.getTa(), value.getStatus(), confirmados,
-                value.getSeiProcessNumber(), value.getMaxExtensionMonths());
+                value.getSeiProcessNumber(), value.getMaxExtensionMonths(), value.isSimplesNacional());
     }
 }

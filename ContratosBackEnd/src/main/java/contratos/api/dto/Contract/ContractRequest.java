@@ -21,6 +21,7 @@ public record ContractRequest(
         @Size(max = 10) String ta, //termo aditivo
         @NotEmpty(message = "Fiscais são obrigatórios") Set<Long> fiscalIds,
         @NotBlank @Size(max = 15) String seiProcessNumber,
-        Integer maxExtensionMonths
+        Integer maxExtensionMonths,
+        Boolean simplesNacional // optante pelo Simples Nacional; ausente (null) vale como "não"
 ) {
 }

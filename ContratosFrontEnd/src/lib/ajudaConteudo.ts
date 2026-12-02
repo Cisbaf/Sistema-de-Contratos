@@ -160,7 +160,7 @@ Use **Copiar texto** (para colar no SEI ou no e-mail) ou **Baixar PDF**. Ao copi
         id: "cadastrar",
         titulo: "Cadastrar e editar contratos",
         texto: `1. Clique em **Novo contrato** (ou no ícone **Editar** da linha).
-2. Preencha **Contrato**, **Número do processo**, **Objeto do contrato**, **Empresa**, **CNPJ/CPF**, **Nº Processo SEI**, **Início** e **Fim da vigência**, **Valor global**, **Valor mensal**, **Limite de prorrogação (meses)** (opcional), **Termo aditivo** (Sem TA para contrato novo), **Fonte de recurso** (opcional) e **Fiscais responsáveis** (pelo menos um; só aparecem usuários com perfil Fiscal).
+2. Preencha **Contrato**, **Número do processo**, **Objeto do contrato**, **Empresa**, **CNPJ/CPF**, **Nº Processo SEI**, **Início** e **Fim da vigência**, **Valor global**, **Valor mensal**, **Limite de prorrogação (meses)** (opcional), **Termo aditivo** (Sem TA para contrato novo), **Fonte de recurso** (opcional), **Optante pelo Simples Nacional** (Sim ou Não) e **Fiscais responsáveis** (pelo menos um; só aparecem usuários com perfil Fiscal).
 3. Clique em **Salvar contrato**.
 
 **Cuidado com as datas:** com a renovação em andamento (E-mail enviado ou Renovação aberta no SEI), só o **Administrador** altera as datas. Mudar o **fim da vigência** **cancela a renovação**: apaga as confirmações e os pareceres (documentos e anexos continuam). O sistema pede confirmação em **Salvar mesmo assim**. Se a nova vigência deixar notas fiscais de fora, a janela **Confirmar alterações** lista quais.`,

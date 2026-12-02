@@ -107,6 +107,7 @@ export default function ContractDetailsDrawer({
                     <Campo label="Fonte / TA">
                         {contract.font || "—"}{contract.ta ? ` · TA ${contract.ta}` : ""}
                     </Campo>
+                    <Campo label="Simples Nacional">{contract.simplesNacional ? "Sim" : "Não"}</Campo>
                     <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
                         <Campo label="Fiscais">
                             {contract.fiscais.length ? (

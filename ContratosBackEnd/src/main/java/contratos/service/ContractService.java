@@ -100,7 +100,10 @@ public class ContractService {
                 .field("Valor mensal", contract.getValueMensal(), request.valueMensal())
                 .field("Início da vigência", contract.getStartDate(), request.startDate())
                 .field("Término da vigência", contract.getEndDate(), request.endDate())
-                .field("Fiscais", fiscalNames(contract.getFiscais()), fiscalNames(request));
+                .field("Fiscais", fiscalNames(contract.getFiscais()), fiscalNames(request))
+                // Muda a retenção de impostos na nota, por isso entra na auditoria.
+                .field("Simples Nacional", simNao(contract.isSimplesNacional()),
+                        simNao(Boolean.TRUE.equals(request.simplesNacional())));
 
 
         apply(contract, request);
@@ -205,6 +208,11 @@ public class ContractService {
                 blankToNull(request.ta()), new LinkedHashSet<>(selected),
                 request.seiProcessNumber().trim(),
                 request.maxExtensionMonths());
+        contract.defineSimplesNacional(Boolean.TRUE.equals(request.simplesNacional()));
+    }
+
+    static String simNao(boolean valor) {
+        return valor ? "Sim" : "Não";
     }
 
     private void validateDates(ContractRequest request) {

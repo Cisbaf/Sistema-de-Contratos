@@ -24,5 +24,6 @@ public record ContractResponse(
         ContractStatus status,
         List<Long> fiscaisConfirmadosEnvioInteresse,
         String seiProcessNumber,
-        Integer maxExtensionMonths
+        Integer maxExtensionMonths,
+        boolean simplesNacional
 ) {}

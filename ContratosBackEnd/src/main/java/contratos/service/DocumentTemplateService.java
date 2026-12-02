@@ -170,7 +170,8 @@ public class DocumentTemplateService {
                     "numero_nota_fiscal",
                     "nome_fiscal",
                     "setor_fiscal",
-                    "assinaturas_fiscais"
+                    "assinaturas_fiscais",
+                    "simples_nacional"
             );
         };
     }

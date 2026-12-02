@@ -84,11 +84,13 @@ const columnDefs: ColumnFilterDef<Contract>[] = [
   { id: "fiscais", kind: "list", values: c => c.fiscais.length ? c.fiscais.map(f => f.name) : ["Não definido"] },
   { id: "vigencia", kind: "list", values: c => [`Fim em ${c.endDate.slice(5, 7)}/${c.endDate.slice(0, 4)}`], sortKey: c => c.endDate.slice(0, 7) },
   { id: "fonte", kind: "text", values: c => [c.font ?? "", c.ta ? `TA ${c.ta}` : "Sem TA"] },
+  { id: "simples", kind: "list", values: c => [c.simplesNacional ? "Sim" : "Não"] },
   { id: "status", kind: "list", values: c => [statusPresentation(c).label] },
 ];
 const columnLabels: Record<string, string> = {
   contrato: "Contrato", sei: "Número SEI", objeto: "Objeto / processo", empresa: "Empresa", valores: "Valores",
-  limite: "Limite de Prorrogação", fiscais: "Fiscais", vigencia: "Vigência", fonte: "Fonte / TA", status: "Status",
+  limite: "Limite de Prorrogação", fiscais: "Fiscais", vigencia: "Vigência", fonte: "Fonte / TA",
+  simples: "Simples Nacional", status: "Status",
 };
 
 export default function ContractsPage() {
@@ -239,7 +241,7 @@ export default function ContractsPage() {
       </Stack>
       {loading ? <PageLoading /> :
         <TableContainer>
-          <Table sx={{ minWidth: 1580 }}>
+          <Table sx={{ minWidth: 1700 }}>
             <TableHead>
               <TableRow>
                 {columnDefs.map(def => header(def.id))}
@@ -290,6 +292,7 @@ export default function ContractsPage() {
                       </Tooltip>
                       {item.ta && <Chip label={`TA ${item.ta}`} size="small" sx={{ mt: .5 }} />}
                     </TableCell>
+                    <TableCell>{item.simplesNacional ? "Sim" : "Não"}</TableCell>
                     <TableCell> <Chip label={status.label} color={status.color} size="small" /> </TableCell>
 
                     <TableCell align="right" sx={{ ...stickyActions, bgcolor: "background.paper" }}>
