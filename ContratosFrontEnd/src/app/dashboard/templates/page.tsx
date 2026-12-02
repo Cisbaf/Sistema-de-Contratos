@@ -3,6 +3,7 @@
 import { Feedback, PageLoading } from "@/components/Feedback";
 import PageHeader from "@/components/PageHeader";
 import { getJson, postJson, putJson } from "@/lib/api";
+import { copyPlainText } from "@/lib/clipboard";
 import { prepareTemplatePreview, TEMPLATE_TYPE_LABELS, TEMPLATE_TYPE_VARIABLES } from "@/lib/templatePlaceholders";
 import type { DocumentTemplate, DocumentTemplateType } from "@/types";
 import { Alert, Box, Button, Chip, CircularProgress, Paper, Stack, Tab, Tabs, Tooltip, Typography } from "@mui/material";
@@ -78,7 +79,7 @@ export default function TemplatesPage() {
 
   async function copyVariable(variable: string) {
     try {
-      await navigator.clipboard.writeText(`{{${variable}}}`);
+      await copyPlainText(`{{${variable}}}`);
       setFeedback({ message: `{{${variable}}} copiado`, error: false });
     } catch {
       setFeedback({ message: "Não foi possível copiar", error: true });
