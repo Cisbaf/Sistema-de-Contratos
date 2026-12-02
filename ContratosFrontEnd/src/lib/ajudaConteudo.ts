@@ -50,7 +50,26 @@ Use **Buscar contrato, empresa, processo ou fiscal** para filtrar a lista e **Li
 
 O status muda sozinho por prazo (todo dia, à 01:00) e quando os fiscais completam cada etapa.
 
-**O caminho de uma renovação:** Em vigência, depois Aguardando e-mail de interesse, depois E-mail enviado, depois Renovação aberta no SEI e, com o Termo Aditivo registrado, de volta a Em vigência com a nova data.`,
+**O caminho de uma renovação:** Em vigência, depois Aguardando e-mail de interesse, depois E-mail enviado, depois Renovação aberta no SEI e, com o Termo Aditivo registrado, de volta a Em vigência com a nova data. O passo a passo está em **O ciclo de vida do contrato**, logo abaixo.`,
+      },
+      {
+        id: "ciclo",
+        titulo: "O ciclo de vida do contrato",
+        texto: `Cada etapa só avança quando quem é responsável por ela termina a sua parte.
+
+| Etapa | Quem faz | O que faz o contrato avançar |
+|---|---|---|
+| **1. Em vigência → Aguardando e-mail de interesse** | O sistema, sozinho | Faltar 6 meses ou menos para o fim da vigência. A verificação roda todo dia à 01:00. |
+| **2. Aguardando e-mail → E-mail enviado** | Os fiscais do contrato | Cada fiscal envia o e-mail de interesse e clica em **Marcar como enviado**. Avança quando o **último** fiscal confirma. |
+| **3. E-mail enviado → Renovação aberta no SEI** | Os fiscais do contrato | Cada fiscal escreve e envia o seu parecer. Quando o **último** envia, o sistema gera o parecer técnico final. |
+| **4. Renovação aberta no SEI → Em vigência** | Controle Interno ou Administrador | Registrar o **Termo Aditivo** assinado, com a nova data de fim. O número do TA aumenta e o ciclo recomeça quando faltarem 6 meses para a nova data. |
+
+**O que corre por fora do ciclo:**
+
+- **Mudar a data de fim** na edição do contrato recalcula o status. Se a renovação já tinha começado, ela é cancelada e as confirmações e os pareceres são apagados.
+- **Avisos por e-mail** de vencimento saem às 08:00, por padrão 6 e 4 meses antes do fim, para o fiscal e o Controle Interno. Eles não mudam o status.
+- **Vencido** aparece quando a data de fim passou e nenhum aditivo foi registrado. O sistema não faz mais nada com esse contrato: o Controle Interno decide se corrige a data ou registra o encerramento.
+- **Histórico do contrato** mostra cada passagem de etapa, com quem fez e quando.`,
       },
       {
         id: "painel",
