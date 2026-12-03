@@ -2,6 +2,7 @@
 
 import ConfirmDialog from "@/components/ConfirmDialog";
 import AmendmentDialog from "@/components/contracts/AmendmentDialog";
+import CloseContractDialog from "@/components/contracts/CloseContractDialog";
 import ContractAttachmentsDialog from "@/components/contracts/ContractAttachmentsDialog";
 import ContractDetailsDrawer from "@/components/contracts/ContractDetailsDrawer";
 import ContractFinancialDrawer from "@/components/contracts/ContractFinancialDrawer";
@@ -61,6 +62,10 @@ const contractStatusPresentation: Record<ContractStatus, { label: string; color:
     label: "Renovação aberta no SEI",
     color: "secondary",
   },
+  ENCERRADO: {
+    label: "Encerrado",
+    color: "default",
+  },
 }
 function statusPresentation(contract: Contract) {
   if (contract.status === "EM_VIGENCIA" && estaVencido(contract.endDate)) {
@@ -117,6 +122,8 @@ export default function ContractsPage() {
   const [financialContract, setFinancialContract] = useState<Contract | null>(null);
   const [notificationsContract, setNotificationsContract] = useState<Contract | null>(null);
   const [timelineContract, setTimelineContract] = useState<Contract | null>(null);
+  const [closingContract, setClosingContract] = useState<Contract | null>(null);
+  const [reopening, setReopening] = useState<Contract | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsId, setDetailsId] = useState<number | null>(null);
   // Deriva do array para o painel refletir o status atualizado depois de cada ação (load()).
@@ -171,9 +178,11 @@ export default function ContractsPage() {
   const paged = useMemo(() => filtered.slice(currentPage * rowsPerPage, currentPage * rowsPerPage + rowsPerPage),
     [filtered, currentPage, rowsPerPage]);
 
-  const active = contracts.filter(item => item.endDate >= today()).length;
-  const expiring = contracts.filter(item => { const days = (new Date(item.endDate).getTime() - Date.now()) / 86400000; return days >= 0 && days <= 60; }).length;
-  const monthly = contracts.reduce((sum, item) => sum + Number(item.valueMensal), 0);
+  // Encerrados não contam como vigentes, não entram no aviso de vencimento nem no valor mensal.
+  const abertos = contracts.filter(item => item.status !== "ENCERRADO");
+  const active = abertos.filter(item => item.endDate >= today()).length;
+  const expiring = abertos.filter(item => { const days = (new Date(item.endDate).getTime() - Date.now()) / 86400000; return days >= 0 && days <= 60; }).length;
+  const monthly = abertos.reduce((sum, item) => sum + Number(item.valueMensal), 0);
 
   function create() {
     setEditing(null);
@@ -210,6 +219,16 @@ export default function ContractsPage() {
       });
     }
   }
+  async function reopen() {
+    if (!reopening) return;
+    try {
+      await postJson(`/contracts/${reopening.id}/reopen`);
+      setReopening(null);
+      setFeedback({ message: "Contrato reaberto", error: false });
+      await load();
+    } catch (error) { setFeedback({ message: error instanceof Error ? error.message : "Erro ao reabrir", error: true }); }
+  }
+
   async function remove() {
     if (!removing) return;
     try { await deleteJson(`/contracts/${removing.id}`); setRemoving(null); setFeedback({ message: "Contrato excluído", error: false }); await load(); }
@@ -283,7 +302,7 @@ export default function ContractsPage() {
                     <TableCell>
                       <Typography variant="body2">{date(item.startDate)} a</Typography>
                       <Typography variant="body2">{date(item.endDate)}</Typography>
-                      <VigenciaChip endDate={item.endDate} />
+                      {item.status !== "ENCERRADO" && <VigenciaChip endDate={item.endDate} />}
                     </TableCell>
                     {/* Fonte longa ("189905 NE 475/2025 - 150102 ...") fica numa linha só; o texto inteiro vai no tooltip e no painel. */}
                     <TableCell sx={{ maxWidth: 180 }}>
@@ -308,7 +327,7 @@ export default function ContractsPage() {
                           </span>
                         </Tooltip>
 
-                        {canManageContracts &&
+                        {canManageContracts && item.status !== "ENCERRADO" &&
                           <Tooltip title="Editar">
                             <span>
                               <IconButton onClick={() => edit(item)}>
@@ -399,6 +418,7 @@ export default function ContractsPage() {
       contract={detailsContract}
       status={detailsContract ? statusPresentation(detailsContract) : null}
       canManage={canManageContracts}
+      isAdmin={isAdmin}
       onClose={() => setDetailsOpen(false)}
       onEmail={setEmailContract}
       onOpinion={setOpinionContract}
@@ -409,7 +429,22 @@ export default function ContractsPage() {
       onFinancial={setFinancialContract}
       onNotifications={setNotificationsContract}
       onTimeline={setTimelineContract}
+      onCloseContract={setClosingContract}
+      onReopen={setReopening}
     />
+    <CloseContractDialog
+      open={Boolean(closingContract)}
+      contract={closingContract}
+      onClose={() => setClosingContract(null)}
+      onClosed={() => {
+        setClosingContract(null);
+        setFeedback({ message: "Contrato encerrado", error: false });
+        void load();
+      }}
+    />
+    <ConfirmDialog open={Boolean(reopening)} title="Reabrir contrato?" confirmLabel="Reabrir"
+      text={`O contrato ${reopening?.numberContract ?? ""} volta para Em vigência (ou para Aguardando e-mail de interesse, se faltar menos de 6 meses para o fim) e pode ser editado de novo. A data e o motivo do encerramento ficam no histórico.`}
+      onClose={() => setReopening(null)} onConfirm={reopen} />
     <AmendmentDialog
       open={Boolean(amendmentContract)}
       contract={amendmentContract}

@@ -46,7 +46,8 @@ Use **Buscar contrato, empresa, processo ou fiscal** para filtrar a lista e **Li
 | **Aguardando e-mail de interesse** | Faltam 6 meses ou menos. Os fiscais geram e enviam o e-mail de interesse. |
 | **E-mail enviado** | Todos os fiscais confirmaram o envio. Agora cada fiscal envia o seu parecer. |
 | **Renovação aberta no SEI** | Todos os fiscais enviaram o parecer. O Controle Interno registra o Termo Aditivo quando ele for assinado. |
-| **Vencido** (vermelho) | A data de fim passou e o aditivo não foi registrado. Avise o Controle Interno. |
+| **Vencido** (vermelho) | A data de fim passou e o aditivo não foi registrado. Se o contrato acabou de vez, o Controle Interno o **encerra**; se foi renovado, registra o aditivo. |
+| **Encerrado** (cinza) | O contrato acabou (fim sem renovação, rescisão...). Fica só para consulta e não recebe alertas. |
 
 O status muda sozinho por prazo (todo dia, à 01:00) e quando os fiscais completam cada etapa.
 
@@ -68,7 +69,8 @@ O status muda sozinho por prazo (todo dia, à 01:00) e quando os fiscais complet
 
 - **Mudar a data de fim** na edição do contrato recalcula o status. Se a renovação já tinha começado, ela é cancelada e as confirmações e os pareceres são apagados.
 - **Avisos por e-mail** de vencimento saem às 08:00, por padrão 6 e 4 meses antes do fim, para o fiscal e o Controle Interno. Eles não mudam o status.
-- **Vencido** aparece quando a data de fim passou e nenhum aditivo foi registrado. O sistema não faz mais nada com esse contrato: o Controle Interno decide se corrige a data ou registra o encerramento.
+- **Vencido** aparece quando a data de fim passou e nenhum aditivo foi registrado. O Controle Interno decide se registra o aditivo ou **encerra** o contrato.
+- **Encerrar** tira o contrato do ciclo a qualquer momento (Controle Interno ou Administrador, com data e motivo). Só o Administrador reabre.
 - **Histórico do contrato** mostra cada passagem de etapa, com quem fez e quando.`,
       },
       {
@@ -76,7 +78,7 @@ O status muda sozinho por prazo (todo dia, à 01:00) e quando os fiscais complet
         titulo: "O painel do contrato",
         texto: `Clique em **Ver detalhes e ações** na linha do contrato. O painel mostra os dados e os botões de ação. Os botões que não servem para o status atual ficam em cinza, com a explicação.
 
-Ações: **Gerar e-mail de interesse**, **Gerar parecer**, **Máscara externa ao prestador**, **Registrar Termo Aditivo** (só Controle Interno e Administrador), **Documentos gerados**, **Financeiro**, **Anexos**, **Notificações** e **Histórico do contrato**.`,
+Ações: **Gerar e-mail de interesse**, **Gerar parecer**, **Máscara externa ao prestador**, **Registrar Termo Aditivo** (só Controle Interno e Administrador), **Documentos gerados**, **Financeiro**, **Anexos**, **Notificações**, **Histórico do contrato** e **Encerrar contrato** / **Reabrir contrato** (veja a aba Controle Interno e Administrador).`,
         imagem: { src: "/ajuda/03-detalhes-contrato.png", legenda: "Painel de detalhes e ações" },
       },
     ],
@@ -179,6 +181,21 @@ Use **Copiar texto** (para colar no SEI ou no e-mail) ou **Baixar PDF**. Ao copi
         imagem: { src: "/ajuda/17-aditivo-3-confirmacao.png", legenda: "Termo Aditivo, passo de confirmação" },
       },
       {
+        id: "encerrar",
+        titulo: "Encerrar e reabrir contrato",
+        texto: `**Encerrar:** quando o contrato acabou e não vai ser renovado (ou foi rescindido). No painel do contrato, clique em **Encerrar contrato**, informe a **Data do encerramento** (até hoje) e o **Motivo**, e confirme.
+
+Depois de encerrado, o contrato aparece como **Encerrado** e:
+
+- não pode mais ser editado nem renovado, e as confirmações e pareceres em andamento são apagados;
+- não recebe alertas de vencimento e sai dos cartões **Contratos vigentes** e **Valor mensal**;
+- **continua aceitando** lançamentos de notas atrasadas, ateste e anexos.
+
+A data e o motivo aparecem no painel, no **Histórico do contrato** e na **Auditoria**.
+
+**Reabrir** (só o Administrador): se o contrato foi encerrado por engano, clique em **Reabrir contrato**. Ele volta para Em vigência, ou para Aguardando e-mail de interesse se faltar menos de 6 meses para o fim.`,
+      },
+      {
         id: "anexos",
         titulo: "Gerenciar anexos",
         texto: `Em **Anexos**: **Adicionar arquivos** (até 5 por vez e 10 por contrato; PDF, DOC ou DOCX, até 30 MB cada), **Baixar** e **Remover**. Ao remover, o conteúdo é apagado de vez; fica registrado só que o arquivo existiu.
@@ -245,6 +262,8 @@ Para inserir dados do contrato use variáveis entre chaves duplas, como {{numero
 | Cadastrar e editar contrato | — | sim | sim |
 | Alterar datas com a renovação em andamento | — | — | sim |
 | Excluir contrato | — | — | sim |
+| Encerrar contrato | — | sim | sim |
+| Reabrir contrato encerrado | — | — | sim |
 | Confirmar e-mail de interesse; enviar parecer | sim (nos seus) | — | — |
 | Copiar a máscara para o prestador | sim | sim | sim |
 | Registrar Termo Aditivo | — | sim | sim |

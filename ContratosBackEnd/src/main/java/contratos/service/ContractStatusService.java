@@ -7,12 +7,15 @@ import contratos.domain.enums.ContractStatus;
 import contratos.domain.enums.ContractStatusTrigger;
 import contratos.repository.ContractRepository;
 import contratos.repository.ContractStatusHistoryRepository;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,6 +28,7 @@ import java.util.Objects;
 public class ContractStatusService {
     private final ContractStatusHistoryRepository repository;
     private final ContractRepository contractRepository;
+    private final PlatformTransactionManager transactionManager;
 
     @Transactional
     public boolean updateByDeadline(Contract contract, LocalDate referenceDate){
@@ -115,6 +119,32 @@ public class ContractStatusService {
         return true;
     }
 
+    /** ENC-10: encerra e grava a linha de histórico (gatilho CONTRACT_CLOSED). Quem chama valida e audita. */
+    @Transactional
+    public boolean close(Contract contract, AppUser user, LocalDate closedAt, String reason) {
+        var previousStatus = contract.getStatus();
+        if (!contract.close(closedAt, reason)) return false;
+        repository.save(new ContractStatusHistory(
+                LocalDateTime.now(ZoneId.of("America/Sao_Paulo")),
+                user, contract, previousStatus, contract.getStatus(),
+                ContractStatusTrigger.CONTRACT_CLOSED
+        ));
+        return true;
+    }
+
+    /** ENC-10: reabre (volta a EM_VIGENCIA) e grava a linha de histórico (gatilho CONTRACT_REOPENED). */
+    @Transactional
+    public boolean reopen(Contract contract, AppUser user) {
+        var previousStatus = contract.getStatus();
+        if (!contract.reopen()) return false;
+        repository.save(new ContractStatusHistory(
+                LocalDateTime.now(ZoneId.of("America/Sao_Paulo")),
+                user, contract, previousStatus, contract.getStatus(),
+                ContractStatusTrigger.CONTRACT_REOPENED
+        ));
+        return true;
+    }
+
     @Transactional
     public boolean advanceAfterAmendmentRegistered(Contract contract, AppUser user, LocalDate endDate, String ta) {
         var previousStatus = contract.getStatus();
@@ -130,16 +160,24 @@ public class ContractStatusService {
         return true;
     }
 
+    /**
+     * Atualização por prazo de todos os contratos (todo dia às 01:00 e ao subir o backend).
+     * A transação é aberta aqui, explicitamente, e não pelo {@code @Transactional}: este método é chamado pelo próprio
+     * objeto ({@link #executarAoIniciar()}) e pelo agendador, e chamada de dentro do próprio bean não passa pelo proxy
+     * do Spring. Antes (até 02/12/2026) a chamada da subida rodava sem transação: a linha DEADLINE ia para o histórico
+     * (o save do repositório tem transação própria), mas o status do contrato não era gravado, e cada reinício
+     * repetia a linha.
+     */
     @Scheduled(
             cron = "${contracts.status-update-cron:0 0 1 * * *}",
             zone = "America/Sao_Paulo"
     )
-    @Transactional
     public void runDailyDeadlineUpdate() {
         LocalDate referenceDate =
                 LocalDate.now(ZoneId.of("America/Sao_Paulo"));
 
-        int updated = updateAllByDeadline(referenceDate);
+        Integer updated = new TransactionTemplate(transactionManager)
+                .execute(status -> updateAllByDeadline(referenceDate));
 
         log.info(
                 "Atualização diária concluída: {} contrato(s) atualizado(s)",
@@ -147,7 +185,8 @@ public class ContractStatusService {
         );
     }
 
-    @PostConstruct
+    /** Roda a atualização por prazo quando a aplicação termina de subir (o contexto inteiro já está pronto). */
+    @EventListener(ApplicationReadyEvent.class)
     public void executarAoIniciar() {
         runDailyDeadlineUpdate();
     }

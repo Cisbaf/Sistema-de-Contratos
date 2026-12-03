@@ -29,11 +29,13 @@ export interface Contract {
   seiProcessNumber: string;
   maxExtensionMonths: number | null;
   simplesNacional: boolean;
+  closedAt: string | null;
+  closingReason: string | null;
 }
 
-export type ContractStatus = "EM_VIGENCIA" | "AGUARDANDO_EMAIL_INTERESSE" | "EMAIL_ENVIADO" | "RENOVACAO_ABERTA_SEI";
+export type ContractStatus = "EM_VIGENCIA" | "AGUARDANDO_EMAIL_INTERESSE" | "EMAIL_ENVIADO" | "RENOVACAO_ABERTA_SEI" | "ENCERRADO";
 
-export type ContractStatusTrigger = "DEADLINE" | "INTEREST_EMAIL_GENERATED" | "TECHNICAL_OPINION_GENERATED" | "ADITIVO_REGISTRADO" | "CONTRACT_EDITED";
+export type ContractStatusTrigger = "DEADLINE" | "INTEREST_EMAIL_GENERATED" | "TECHNICAL_OPINION_GENERATED" | "ADITIVO_REGISTRADO" | "CONTRACT_EDITED" | "CONTRACT_CLOSED" | "CONTRACT_REOPENED";
 
 export type ContractTimelineEventType = "STATUS_CHANGED" | "DOCUMENT_GENERATED" | "ATTACHMENT_UPLOADED" | "ATTACHMENT_REMOVED" | "LANCAMENTO_DELETED" | "DOCUMENT_DELETED";
 

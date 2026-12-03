@@ -1,5 +1,6 @@
 package contratos.api;
 
+import contratos.api.dto.Contract.ContractCloseRequest;
 import contratos.api.dto.Contract.ContractRequest;
 import contratos.api.dto.Contract.ContractResponse;
 import contratos.api.dto.Contract.ContractTimelineEvent;
@@ -8,6 +9,7 @@ import contratos.api.dto.InterestEmail.InterestEmailPreviewResponse;
 import contratos.api.dto.TechnicalOpinion.TextPayload;
 import contratos.domain.AppUser;
 import contratos.service.ContractAmendmentService;
+import contratos.service.ContractClosureService;
 import contratos.service.ContractService;
 import contratos.service.ContractTimelineService;
 import contratos.service.InterestEmailConfirmationService;
@@ -34,6 +36,7 @@ import java.util.List;
 public class ContractController {
     private final ContractService service;
     private final ContractAmendmentService amendmentService;
+    private final ContractClosureService closureService;
     private final ContractTimelineService timelineService;
     private final InterestEmailConfirmationService confirmationService;
     private final TechnicalOpinionService technicalOpinionService;
@@ -99,6 +102,21 @@ public class ContractController {
         AppUser actor = (AppUser) authentication.getPrincipal();
         service.delete(id, actor);
         return ResponseEntity.noContent().build();
+    }
+
+    /** ENC-10: encerra o contrato (data e motivo). Mesmos perfis do Termo Aditivo. */
+    @PostMapping("/{id}/close")
+    @PreAuthorize("@contractAuthorization.isAdminControle(authentication)")
+    public ResponseEntity<ContractResponse> close(@PathVariable Long id, @RequestBody @Valid ContractCloseRequest request,
+                                                  Authentication authentication) {
+        return ResponseEntity.ok(closureService.close(id, request, (AppUser) authentication.getPrincipal()));
+    }
+
+    /** ENC-10: reabre um contrato encerrado. Só o Administrador. */
+    @PostMapping("/{id}/reopen")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ContractResponse> reopen(@PathVariable Long id, Authentication authentication) {
+        return ResponseEntity.ok(closureService.reopen(id, (AppUser) authentication.getPrincipal()));
     }
 
     @PostMapping(value = "/{id}/amendments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

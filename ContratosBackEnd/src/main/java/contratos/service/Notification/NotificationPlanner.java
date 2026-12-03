@@ -57,6 +57,7 @@ public class NotificationPlanner {
         Objects.requireNonNull(today, "A data de referência é obrigatória.");
         var settings = settingsService.current();
         return contracts.findAllByEndDateGreaterThanEqual(today).stream()
+                .filter(contract -> !contract.isEncerrado()) // ENC-10: encerrado não recebe alerta de vencimento
                 .map(contract -> plan(contract, today, settings.getFirstAlertMonths(), settings.getSecondAlertMonths()))
                 .flatMap(Optional::stream)
                 .toList();
@@ -78,6 +79,7 @@ public class NotificationPlanner {
                                                int firstAlertMonths, int secondAlertMonths) {
         Objects.requireNonNull(contract, "O contrato é obrigatório.");
         Objects.requireNonNull(today, "A data de referência é obrigatória.");
+        if (contract.isEncerrado()) return Optional.empty();
 
         Optional<NotificationAlertType> alert =
                 NotificationRules.resolveAlert(contract.getEndDate(), today, firstAlertMonths, secondAlertMonths);

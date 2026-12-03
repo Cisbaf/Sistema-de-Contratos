@@ -5,7 +5,7 @@ import VigenciaChip from "./VigenciaChip";
 import type { Contract } from "@/types";
 import {
     AttachFileOutlined, DescriptionOutlined, EmailOutlined, FolderOutlined, HistoryOutlined, NotificationsOutlined,
-    NoteAddOutlined, PaymentsOutlined, PersonOutlineOutlined,
+    EventBusyOutlined, NoteAddOutlined, PaymentsOutlined, PersonOutlineOutlined, RestartAltOutlined,
 } from "@mui/icons-material";
 import CloseIcon from "@mui/icons-material/Close";
 import {
@@ -42,12 +42,14 @@ function Acao({ icon, titulo, disabledHint, disabled, onClick }: {
 }
 
 export default function ContractDetailsDrawer({
-    open, contract, status, canManage, onClose, onEmail, onOpinion, onMask, onAmendment, onDocuments, onAttachments, onFinancial, onNotifications, onTimeline,
+    open, contract, status, canManage, isAdmin, onClose, onEmail, onOpinion, onMask, onAmendment, onDocuments, onAttachments, onFinancial, onNotifications, onTimeline,
+    onCloseContract, onReopen,
 }: {
     open: boolean;
     contract: Contract | null;
     status: { label: string; color: ChipProps["color"] } | null;
     canManage: boolean;
+    isAdmin: boolean;
     onClose: () => void;
     onEmail: (contract: Contract) => void;
     onOpinion: (contract: Contract) => void;
@@ -58,8 +60,11 @@ export default function ContractDetailsDrawer({
     onFinancial: (contract: Contract) => void;
     onNotifications: (contract: Contract) => void;
     onTimeline: (contract: Contract) => void;
+    onCloseContract: (contract: Contract) => void;
+    onReopen: (contract: Contract) => void;
 }) {
     if (!contract) return null;
+    const encerrado = contract.status === "ENCERRADO";
 
     return (
         <Drawer
@@ -97,7 +102,7 @@ export default function ContractDetailsDrawer({
                     <Campo label="Valor mensal">{money.format(contract.valueMensal)}</Campo>
                     <Campo label="Vigência">
                         {date(contract.startDate)} a {date(contract.endDate)}
-                        <Box><VigenciaChip endDate={contract.endDate} /></Box>
+                        {!encerrado && <Box><VigenciaChip endDate={contract.endDate} /></Box>}
                     </Campo>
                     <Campo label="Limite de prorrogação">
                         {contract.maxExtensionMonths === null
@@ -108,6 +113,12 @@ export default function ContractDetailsDrawer({
                         {contract.font || "—"}{contract.ta ? ` · TA ${contract.ta}` : ""}
                     </Campo>
                     <Campo label="Simples Nacional">{contract.simplesNacional ? "Sim" : "Não"}</Campo>
+                    {encerrado && <>
+                        <Campo label="Encerrado em">{contract.closedAt ? date(contract.closedAt) : "—"}</Campo>
+                        <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
+                            <Campo label="Motivo do encerramento">{contract.closingReason || "—"}</Campo>
+                        </Box>
+                    </>}
                     <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
                         <Campo label="Fiscais">
                             {contract.fiscais.length ? (
@@ -140,8 +151,8 @@ export default function ContractDetailsDrawer({
                     <Acao
                         icon={<PersonOutlineOutlined />}
                         titulo="Máscara externa ao prestador"
-                        disabled={contract.status === "EM_VIGENCIA"}
-                        disabledHint="Disponível a partir do início da renovação."
+                        disabled={contract.status === "EM_VIGENCIA" || encerrado}
+                        disabledHint={encerrado ? "Contrato encerrado." : "Disponível a partir do início da renovação."}
                         onClick={() => onMask(contract)}
                     />
                     {canManage && (
@@ -178,6 +189,20 @@ export default function ContractDetailsDrawer({
                         titulo="Histórico do contrato"
                         onClick={() => onTimeline(contract)}
                     />
+                    {canManage && !encerrado && (
+                        <Acao
+                            icon={<EventBusyOutlined />}
+                            titulo="Encerrar contrato"
+                            onClick={() => onCloseContract(contract)}
+                        />
+                    )}
+                    {isAdmin && encerrado && (
+                        <Acao
+                            icon={<RestartAltOutlined />}
+                            titulo="Reabrir contrato"
+                            onClick={() => onReopen(contract)}
+                        />
+                    )}
                 </List>
             </Box>
         </Drawer>

@@ -7,6 +7,7 @@ export const timelineStatusLabels: Record<ContractStatus, string> = {
   AGUARDANDO_EMAIL_INTERESSE: "Aguardando e-mail de interesse",
   EMAIL_ENVIADO: "E-mail enviado",
   RENOVACAO_ABERTA_SEI: "Renovação aberta no SEI",
+  ENCERRADO: "Encerrado",
 };
 
 export const timelineTriggerLabels: Record<ContractStatusTrigger, string> = {
@@ -15,6 +16,8 @@ export const timelineTriggerLabels: Record<ContractStatusTrigger, string> = {
   TECHNICAL_OPINION_GENERATED: "Parecer técnico gerado",
   ADITIVO_REGISTRADO: "Termo Aditivo registrado",
   CONTRACT_EDITED: "Contrato editado",
+  CONTRACT_CLOSED: "Contrato encerrado",
+  CONTRACT_REOPENED: "Contrato reaberto",
 };
 
 export const timelineDocumentLabels: Record<DocumentTemplateType, string> = {

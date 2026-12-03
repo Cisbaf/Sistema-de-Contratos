@@ -31,6 +31,7 @@ Fora do ciclo:
 
 - **Editar a data de término** recalcula o status (`CONTRACT_EDITED`): volta para Em vigência se o fim ficar a mais de 6 meses; se a renovação já tinha começado, ela é cancelada e o status é recalculado. Com a renovação em andamento, só o Admin altera as datas.
 - **Alertas por e-mail** (`NotificationJob`, todo dia às 08:00) com 6 e 4 meses de antecedência, independentes do status; quem já está dentro dos 4 meses recebe só o de 4. Os prazos ficam em Parâmetros e o envio real depende de `NOTIFICATIONS_MAIL_ENABLED`.
+- **Encerrar / reabrir** (`POST /api/contracts/{id}/close` com data e motivo, Admin ou Controle Interno; `POST /api/contracts/{id}/reopen`, só Admin): status `ENCERRADO`, gatilhos `CONTRACT_CLOSED` / `CONTRACT_REOPENED`. Encerrado não edita, não renova e não recebe alertas, mas aceita lançamentos. No deploy, rodar `migracao_encerramento_contrato.sql` (ENUMs do histórico).
 - **Vencido** não é um status do banco: a tela mostra em vermelho o contrato cuja data de fim passou sem aditivo registrado.
 - **Linha do tempo** (`GET /api/contracts/{id}/timeline`): reúne mudanças de status, documentos, anexos e lançamentos.
 

@@ -57,6 +57,10 @@ public class Contract {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
     private ContractStatus status = ContractStatus.EM_VIGENCIA;
+    /** Data e motivo do encerramento; só preenchidos com o status ENCERRADO (limpos ao reabrir). */
+    private LocalDate closedAt;
+    @Column(length = 500)
+    private String closingReason;
 
     @BatchSize(size = 50)
     @ManyToMany(fetch = FetchType.LAZY)
@@ -88,6 +92,33 @@ public class Contract {
 
     public void defineSimplesNacional(boolean simplesNacional) {
         this.simplesNacional = simplesNacional;
+    }
+
+    public boolean isEncerrado() {
+        return status == ContractStatus.ENCERRADO;
+    }
+
+    /** Encerra o contrato a partir de qualquer status. Devolve false se já estava encerrado. */
+    public boolean close(LocalDate closedAt, String closingReason) {
+        Objects.requireNonNull(closedAt, "A data do encerramento é obrigatória");
+        Objects.requireNonNull(closingReason, "O motivo do encerramento é obrigatório");
+        if (isEncerrado()) return false;
+        this.status = ContractStatus.ENCERRADO;
+        this.closedAt = closedAt;
+        this.closingReason = closingReason;
+        return true;
+    }
+
+    /**
+     * Reabre um contrato encerrado: volta para EM_VIGENCIA (quem chama recalcula por prazo depois) e limpa data e
+     * motivo, que continuam no histórico de status e na auditoria. Devolve false se o contrato não estava encerrado.
+     */
+    public boolean reopen() {
+        if (!isEncerrado()) return false;
+        this.status = ContractStatus.EM_VIGENCIA;
+        this.closedAt = null;
+        this.closingReason = null;
+        return true;
     }
 
     public boolean updateStatusByDeadline(LocalDate referenceDate) {

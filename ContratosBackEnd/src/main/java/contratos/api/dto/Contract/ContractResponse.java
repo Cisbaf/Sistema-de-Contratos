@@ -25,5 +25,7 @@ public record ContractResponse(
         List<Long> fiscaisConfirmadosEnvioInteresse,
         String seiProcessNumber,
         Integer maxExtensionMonths,
-        boolean simplesNacional
+        boolean simplesNacional,
+        LocalDate closedAt,
+        String closingReason
 ) {}

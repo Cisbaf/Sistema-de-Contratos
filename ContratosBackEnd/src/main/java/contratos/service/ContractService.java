@@ -79,6 +79,9 @@ public class ContractService {
     public ContractResponse update(Long id, ContractRequest request, AppUser appUser) {
         validateDates(request);
         Contract contract = getContract(id);
+        if (contract.isEncerrado()) {
+            throw new ConflictException("Contrato encerrado não pode ser editado. Peça ao Administrador para reabrir.");
+        }
         if (contracts.existsByNumberContractIgnoreCaseAndIdNot(request.numberContract().trim(), contract.getId())) {
             throw new ConflictException("Contrato já cadastrado com o numero: " + request.numberContract().trim());
         }
